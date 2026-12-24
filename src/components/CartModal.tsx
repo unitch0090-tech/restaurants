@@ -2,8 +2,6 @@
 import { useState } from 'react'
 import { useCart } from '@/context/CartContext'
 import { formatPrice } from '@/lib/utils/formatPrice'
-import { createClient } from '@/lib/supabase/client'
-import { useAuth } from '@/context/AuthContext'
 import { addStoredOrder } from '@/lib/utils/orderStorage'
 
 type Step = 'cart' | 'checkout' | 'confirm' | 'success'
@@ -20,9 +18,6 @@ export default function CartModal({
   tableName?: string
 }) {
   const { items, total, updateQty, removeItem } = useCart()
-  const { user } = useAuth()
-  const supabase = createClient()
-
   const [step, setStep] = useState<Step>('cart')
   const [serviceMode, setServiceMode] = useState<'sur-place' | 'a-emporter' | 'livraison'>(
     tableId ? 'sur-place' : 'a-emporter'
@@ -62,42 +57,30 @@ export default function CartModal({
     setError('')
 
     try {
-      const { data: inserted, error: err } = await supabase.from('orders').insert({
-        user_id: user?.id ?? null,
-        customer_name: name || null,
-        customer_phone: phone || null,
-        customer_quartier: quartier || null,
-        customer_email: user?.email ?? null,
-        table_id: tableId ?? null,
-        table_name: tableName ?? null,
-        service_mode: serviceMode,
-        note: note || null,
-        items: items.map((i) => ({
-          dishId: i.dishId,
-          name: i.name,
-          price: i.price,
-          quantity: i.quantity,
-          image: i.image ?? null,
-          variant: i.variant ?? null,
-        })),
-        total,
-        status: 'en-attente',
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceMode,
+          customerName: name,
+          customerPhone: phone,
+          customerQuartier: quartier,
+          tableId: tableId ?? null,
+          note,
+          items: items.map((item) => ({
+            dishId: item.dishId,
+            quantity: item.quantity,
+            variant: item.variant ?? null,
+          })),
+        }),
       })
-        .select('order_code')
-        .single()
-
-      if (err) {
-        console.error('Échec de création de commande', err)
-        setError(`Le serveur a renvoyé une erreur (${err.code || 'commande'}). La commande peut avoir été enregistrée : consultez « Mes commandes » avant de réessayer.`)
+      const result = await response.json()
+      if (!response.ok || !result.order?.tracking_token) {
+        setError(result.error ?? 'La commande n’a pas pu être enregistrée.')
         return
       }
-      const orderCode = inserted?.order_code
-      if (!orderCode) {
-        setError('La commande a été enregistrée, mais son numéro de suivi est indisponible. Contactez le restaurant avant de réessayer.')
-        return
-      }
-      addStoredOrder(orderCode)
-      window.location.href = `/order/${orderCode}`
+      addStoredOrder(result.order.tracking_token)
+      window.location.href = `/order/${result.order.tracking_token}`
     } catch (err) {
       console.error('Échec de création de commande', err)
       setError('La réponse du serveur a été interrompue. La commande peut avoir été enregistrée : consultez « Mes commandes » avant de réessayer.')

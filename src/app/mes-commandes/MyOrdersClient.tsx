@@ -2,13 +2,13 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { getStoredOrders, removeStoredOrder, clearStoredOrders } from '@/lib/utils/orderStorage'
 import { formatPrice } from '@/lib/utils/formatPrice'
 
 type Order = {
   id: number
   order_code: string
+  tracking_token: string
   status: string
   total: number
   items: { name: string; price: number; quantity: number; image?: string }[]
@@ -36,60 +36,40 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function MyOrdersClient() {
   const router = useRouter()
-  const supabase = createClient()
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [codes, setCodes] = useState<string[]>([])
 
   useEffect(() => {
-    const stored = getStoredOrders()
-    if (stored.length === 0) {
-      setLoading(false)
-      return
-    }
-    setCodes(stored.map((o) => o.code))
-
-    Promise.all(
-      stored.map((o) =>
-        fetch(`/api/order/${o.code}`, { cache: 'no-store' })
-          .then((r) => r.json())
-          .then((json) => json.order as Order | null)
-          .catch(() => null)
+    let active = true
+    async function loadOrders() {
+      const stored = getStoredOrders()
+      const results = await Promise.all(
+        stored.map((saved) =>
+          fetch(`/api/order/${encodeURIComponent(saved.code)}`, { cache: 'no-store' })
+            .then((response) => response.json())
+            .then((json) => json.order as Order | null)
+            .catch(() => null)
+        )
       )
-    ).then((results) => {
-      setOrders(results.filter((o): o is Order => o !== null))
+      if (!active) return
+      setCodes(stored.map((saved) => saved.code))
+      setOrders(results.filter((order): order is Order => order !== null))
       setLoading(false)
-    })
+    }
+
+    void loadOrders()
+    const interval = window.setInterval(loadOrders, 15000)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
   }, [])
 
-  // Realtime : mise à jour du statut sans recharger
-  useEffect(() => {
-    if (orders.length === 0) return
-
-    const channels = orders.map((o) =>
-      supabase
-        .channel(`my-order-${o.id}`)
-        .on(
-          'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${o.id}` },
-          (payload) => {
-            setOrders((prev) =>
-              prev.map((x) => (x.id === o.id ? { ...x, ...(payload.new as Partial<Order>) } : x))
-            )
-          }
-        )
-        .subscribe()
-    )
-
-    return () => {
-      channels.forEach((c) => supabase.removeChannel(c))
-    }
-  }, [orders.length, supabase])
-
-  function handleRemove(code: string) {
-    removeStoredOrder(code)
-    setOrders((prev) => prev.filter((o) => o.order_code !== code))
-    setCodes((prev) => prev.filter((c) => c !== code))
+  function handleRemove(trackingToken: string) {
+    removeStoredOrder(trackingToken)
+    setOrders((prev) => prev.filter((order) => order.tracking_token !== trackingToken))
+    setCodes((prev) => prev.filter((code) => code !== trackingToken))
   }
 
   function handleClear() {
@@ -186,13 +166,13 @@ export default function MyOrdersClient() {
 
               <div className="flex gap-2 mt-3">
                 <Link
-                  href={`/order/${o.order_code}`}
+                  href={`/order/${o.tracking_token}`}
                   className="flex-1 bg-amber-600 text-white text-center py-2 rounded-lg text-xs font-semibold hover:bg-amber-700"
                 >
                   Suivre
                 </Link>
                 <button
-                  onClick={() => handleRemove(o.order_code)}
+                  onClick={() => handleRemove(o.tracking_token)}
                   className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg text-xs font-semibold hover:bg-stone-50"
                 >
                   Retirer

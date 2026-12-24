@@ -13,8 +13,8 @@ export async function GET(
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('orders')
-    .select('id, order_code, status, total, items, service_mode, created_at, customer_name, table_name')
-    .eq('order_code', code)
+    .select('id, order_code, tracking_token, status, total, items, service_mode, created_at, customer_name, table_name')
+    .eq('tracking_token', code)
     .maybeSingle()
 
   if (error) {

@@ -1,49 +1,55 @@
-﻿import { createAdminClient } from '@/lib/supabase/admin'
+import { createAdminClient } from '@/lib/supabase/admin'
 
-const DEFAULT_ADMIN = {
-  email: 'doumbialayesoma@gmail.com',
-  password: 'Layesoma90',
-  full_name: 'Laye Soma Doumbia',
-  role: 'admin' as const,
-}
-
+/**
+ * Optional one-time administrator provisioning for a new deployment.
+ * Set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD only for initial setup,
+ * then remove the password from the deployment environment.
+ */
 export async function bootstrapAdmin() {
+  const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim()
+  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD
+  const fullName = process.env.BOOTSTRAP_ADMIN_NAME?.trim() || null
+
+  if (!email || !password) return
+
   const supabase = createAdminClient()
-
-  const { data: existing, error: listErr } = await supabase.auth.admin.listUsers()
-  if (listErr) {
-    console.error('[bootstrap] listUsers error:', listErr.message)
-    return
-  }
-
-  const already = existing?.users?.find((u) => u.email === DEFAULT_ADMIN.email)
-  if (already) {
-    console.log('[bootstrap] Admin par défaut déjà présent')
-    return
-  }
-
-  const { data: created, error: createErr } = await supabase.auth.admin.createUser({
-    email: DEFAULT_ADMIN.email,
-    password: DEFAULT_ADMIN.password,
-    email_confirm: true,
-    user_metadata: {
-      full_name: DEFAULT_ADMIN.full_name,
-      role: DEFAULT_ADMIN.role,
-    },
+  const { data: existing, error: listError } = await supabase.auth.admin.listUsers({
+    page: 1,
+    perPage: 1000,
   })
-
-  if (createErr) {
-    console.error('[bootstrap] createUser error:', createErr.message)
+  if (listError) {
+    console.error('[bootstrap] Impossible de vérifier le compte admin:', listError.message)
     return
   }
 
-  // Le trigger handle_new_user crée le profil, mais on force le role/full_name
-  if (created.user) {
-    await supabase
-      .from('profiles')
-      .update({ role: DEFAULT_ADMIN.role, full_name: DEFAULT_ADMIN.full_name })
-      .eq('id', created.user.id)
+  let user = existing.users.find((candidate) => candidate.email?.toLowerCase() === email.toLowerCase())
+  if (!user) {
+    const { data, error } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName },
+    })
+    if (error) {
+      console.error('[bootstrap] Impossible de créer le compte admin:', error.message)
+      return
+    }
+    user = data.user
   }
 
-  console.log('[bootstrap] Admin par défaut créé :', DEFAULT_ADMIN.email)
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .upsert({
+      id: user.id,
+      email: user.email ?? email,
+      role: 'admin',
+      full_name: fullName,
+      is_active: true,
+    })
+  if (profileError) {
+    console.error('[bootstrap] Impossible de promouvoir le compte admin:', profileError.message)
+    return
+  }
+
+  console.info('[bootstrap] Compte administrateur initial prêt.')
 }

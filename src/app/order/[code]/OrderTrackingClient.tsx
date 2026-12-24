@@ -1,8 +1,7 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
 import { formatPrice } from '@/lib/utils/formatPrice'
 
 type Order = {
@@ -30,48 +29,39 @@ const STATUS_STEPS = ['en-attente', 'en-preparation', 'prete', 'livree']
 export default function OrderTrackingClient() {
   const params = useParams<{ code: string }>()
   const code = params.code
-  const supabase = createClient()
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const hasLoadedOrder = useRef(false)
 
   useEffect(() => {
-    fetch(`/api/order/${code}`, { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.order) setOrder(json.order)
-        else setError(json.error ?? 'Commande introuvable')
-        setLoading(false)
-      })
-      .catch(() => {
-        setError('Erreur de chargement')
-        setLoading(false)
-      })
-  }, [code])
-
-  useEffect(() => {
-    if (!order) return
-
-    const channel = supabase
-      .channel(`order-tracking-${order.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'orders',
-          filter: `id=eq.${order.id}`,
-        },
-        (payload) => {
-          setOrder((prev) => (prev ? { ...prev, ...(payload.new as Partial<Order>) } : prev))
+    let active = true
+    async function refreshOrder() {
+      try {
+        const response = await fetch(`/api/order/${encodeURIComponent(code)}`, { cache: 'no-store' })
+        const json = await response.json()
+        if (!active) return
+        if (json.order) {
+          hasLoadedOrder.current = true
+          setOrder(json.order)
+          setError('')
+        } else if (!hasLoadedOrder.current) {
+          setError(json.error ?? 'Commande introuvable')
         }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
+      } catch {
+        if (active && !hasLoadedOrder.current) setError('Erreur de chargement de la commande.')
+      } finally {
+        if (active) setLoading(false)
+      }
     }
-  }, [order, supabase])
+
+    void refreshOrder()
+    const interval = window.setInterval(refreshOrder, 15000)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
+  }, [code])
 
   if (loading) {
     return <p className="p-8 text-center text-stone-500">Chargement...</p>
