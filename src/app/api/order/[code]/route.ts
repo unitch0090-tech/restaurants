@@ -15,11 +15,17 @@ export async function GET(
     .from('orders')
     .select('id, order_code, status, total, items, service_mode, created_at, customer_name, table_name')
     .eq('order_code', code)
-    .single()
+    .maybeSingle()
 
   if (error) {
     console.error('[api/order] error =', JSON.stringify(error))
-    return NextResponse.json({ error: error.message ?? 'Commande introuvable' }, { status: 404 })
+    return NextResponse.json(
+      { error: `Erreur Supabase (${error.code ?? 'inconnue'}).`, code: error.code },
+      { status: 500 }
+    )
+  }
+  if (!data) {
+    return NextResponse.json({ error: 'Aucune commande trouvée avec ce code.' }, { status: 404 })
   }
   return NextResponse.json({ order: data })
 }

@@ -16,7 +16,7 @@ create or replace function public.generate_order_code()
 returns trigger language plpgsql as $$
 begin
   if new.order_code is null then
-    new.order_code := 'ORD-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(nextval('public.orders_id_seq')::text, 6, '0');
+    new.order_code := 'ORD-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(new.id::text, 6, '0');
   end if;
   return new;
 end;
@@ -40,7 +40,7 @@ create or replace function public.generate_order_code()
 returns trigger language plpgsql as $$
 begin
   if new.order_code is null then
-    new.order_code := 'ORD-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(nextval('public.orders_id_seq')::text, 6, '0');
+    new.order_code := 'ORD-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(new.id::text, 6, '0');
   end if;
   return new;
 end;
