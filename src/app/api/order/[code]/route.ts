@@ -20,7 +20,10 @@ export async function GET(
   if (error) {
     console.error('[api/order] error =', JSON.stringify(error))
     return NextResponse.json(
-      { error: `Erreur Supabase (${error.code ?? 'inconnue'}).`, code: error.code },
+      {
+        error: error.message || 'La base de données a refusé la lecture de la commande.',
+        code: error.code ?? null,
+      },
       { status: 500 }
     )
   }
