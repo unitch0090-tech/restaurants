@@ -61,7 +61,7 @@ export default function Footer() {
           <h4 className="font-semibold text-white mb-2">Liens</h4>
           <ul className="space-y-1 text-sm">
             <li><Link href="/menu" className="hover:text-amber-400">Menu</Link></li>
-            <li><Link href="/reservation" className="hover:text-amber-400">Réservation</Link></li>            <li><Link href="/mes-commandes" className="hover:text-amber-400">Mes commandes</Link></li>
+            <li><Link href="/mes-commandes" className="hover:text-amber-400">Mes commandes</Link></li>
           </ul>
         </div>
         <div>

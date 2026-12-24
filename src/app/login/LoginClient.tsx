@@ -68,8 +68,10 @@ export default function LoginClient() {
             {loading ? 'Connexion...' : 'Se connecter'}
           </button>
         </form>
-        <p className="text-center text-sm text-stone-600 mt-4">
-          Pas de compte ? <Link href="/signup" className="text-amber-700 font-semibold">S&apos;inscrire</Link>
+        <p className="text-center text-sm mt-4">
+          <Link href="/mot-de-passe-oublie" className="text-amber-700 font-semibold hover:underline">
+            Mot de passe oublié ?
+          </Link>
         </p>
         <p className="text-center text-xs text-stone-400 mt-2">
           <Link href="/">← Retour à l&apos;accueil</Link>
