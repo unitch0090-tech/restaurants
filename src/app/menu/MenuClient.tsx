@@ -112,7 +112,7 @@ export default function MenuClient() {
             Aucun plat ne correspond à votre recherche.
           </p>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {filteredDishes.map((dish) => (
               <DishCard key={dish.id} dish={dish} onSelect={setSelected} />
             ))}
@@ -134,7 +134,7 @@ export default function MenuClient() {
         </div>
       </div>
 
-      {selected && <DishModal dish={selected} onClose={() => setSelected(null)} />}
+      {selected && <DishModal key={selected.id} dish={selected} onClose={() => setSelected(null)} />}
       <CartModal open={cartOpen} onClose={() => setCartOpen(false)} />
     </div>
   )

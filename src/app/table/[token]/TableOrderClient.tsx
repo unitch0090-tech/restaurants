@@ -92,15 +92,15 @@ export default function TableOrderClient() {
   return (
     <div className="min-h-screen bg-stone-50 pb-24">
       <header className="sticky top-0 bg-white/95 backdrop-blur-md shadow-sm z-30">
-        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link href="/" className="text-amber-700 font-bold text-lg">← Accueil</Link>
-          <h1 className="font-bold text-gray-900">Table {table.name}</h1>
-          <div className="w-10" />
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+          <Link href="/" className="shrink-0 text-amber-700 font-bold text-sm sm:text-lg">← Accueil</Link>
+          <h1 className="min-w-0 truncate text-center font-bold text-gray-900 text-sm sm:text-base">Table {table.name}</h1>
+          <div className="w-14 sm:w-16" />
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-6">
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      <main className="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {dishes.map((dish) => (
             <DishCard key={dish.id} dish={dish} onSelect={setSelected} />
           ))}
@@ -108,20 +108,20 @@ export default function TableOrderClient() {
       </main>
 
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg z-40">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
           <span className="text-sm text-gray-600">
             {count > 0 ? `${count} article${count > 1 ? 's' : ''}` : 'Panier vide'}
           </span>
           <button
             onClick={() => setCartOpen(true)}
-            className="bg-amber-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-amber-700 active:scale-95 transition"
+            className="shrink-0 bg-amber-600 text-white px-4 sm:px-6 py-2.5 rounded-full text-sm sm:text-base font-semibold hover:bg-amber-700 active:scale-95 transition"
           >
             Voir le panier
           </button>
         </div>
       </div>
 
-      {selected && <DishModal dish={selected} onClose={() => setSelected(null)} />}
+      {selected && <DishModal key={selected.id} dish={selected} onClose={() => setSelected(null)} />}
       <CartModal
         open={cartOpen}
         onClose={() => setCartOpen(false)}

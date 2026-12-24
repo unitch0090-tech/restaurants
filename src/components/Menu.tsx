@@ -37,7 +37,7 @@ export default function Menu() {
       <div className="max-w-6xl mx-auto px-4">
         <h2 className="text-3xl font-bold text-stone-900 text-center mb-2">Nos plats</h2>
         <p className="text-center text-stone-600 mb-10">Un aperçu de notre carte</p>
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {dishes.map((d) => (
             <DishCard key={d.id} dish={d} />
           ))}
