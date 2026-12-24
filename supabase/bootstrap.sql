@@ -424,18 +424,19 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform realtime.broadcast_channel(
-    'staff:notifications',
-    json_build_object(
-      'type', 'order_created',
-      'record', json_build_object(
+  perform realtime.send(
+    payload => jsonb_build_object(
+      'record', jsonb_build_object(
         'id', new.id,
         'customer_name', new.customer_name,
         'total', new.total,
         'service_mode', new.service_mode,
         'table_name', new.table_name
       )
-    )::text
+    ),
+    event => 'order_created',
+    topic => 'staff:notifications',
+    private => true
   );
   return new;
 end;
@@ -453,18 +454,19 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform realtime.broadcast_channel(
-    'staff:notifications',
-    json_build_object(
-      'type', 'reservation_created',
-      'record', json_build_object(
+  perform realtime.send(
+    payload => jsonb_build_object(
+      'record', jsonb_build_object(
         'id', new.id,
         'customer_name', new.customer_name,
         'reservation_date', new.reservation_date,
         'reservation_time', new.reservation_time,
         'guests', new.guests
       )
-    )::text
+    ),
+    event => 'reservation_created',
+    topic => 'staff:notifications',
+    private => true
   );
   return new;
 end;
