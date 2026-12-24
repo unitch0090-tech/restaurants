@@ -19,7 +19,7 @@ export default function CartModal({
   tableId?: number
   tableName?: string
 }) {
-  const { items, total, updateQty, removeItem, clear } = useCart()
+  const { items, total, updateQty, removeItem } = useCart()
   const { user } = useAuth()
   const supabase = createClient()
 
@@ -48,6 +48,12 @@ export default function CartModal({
   }
 
   async function submitOrder() {
+    if (loading) return
+    if (items.length === 0) {
+      setError('Votre panier est vide.')
+      setStep('cart')
+      return
+    }
     if (serviceMode === 'livraison' && (!name || !phone || !quartier)) {
       setError('Nom, téléphone et quartier sont obligatoires pour la livraison.')
       return
@@ -55,40 +61,49 @@ export default function CartModal({
     setLoading(true)
     setError('')
 
-    const { data: inserted, error: err } = await supabase.from('orders').insert({
-      user_id: user?.id ?? null,
-      customer_name: name || null,
-      customer_phone: phone || null,
-      customer_quartier: quartier || null,
-      customer_email: user?.email ?? null,
-      table_id: tableId ?? null,
-      table_name: tableName ?? null,
-      service_mode: serviceMode,
-      note: note || null,
-      items: items.map((i) => ({
-        dishId: i.dishId,
-        name: i.name,
-        price: i.price,
-        quantity: i.quantity,
-        image: i.image ?? null,
-        variant: i.variant ?? null,
-      })),
-      total,
-      status: 'en-attente',
-    })
-      .select('order_code')
-      .single()
+    try {
+      const { data: inserted, error: err } = await supabase.from('orders').insert({
+        user_id: user?.id ?? null,
+        customer_name: name || null,
+        customer_phone: phone || null,
+        customer_quartier: quartier || null,
+        customer_email: user?.email ?? null,
+        table_id: tableId ?? null,
+        table_name: tableName ?? null,
+        service_mode: serviceMode,
+        note: note || null,
+        items: items.map((i) => ({
+          dishId: i.dishId,
+          name: i.name,
+          price: i.price,
+          quantity: i.quantity,
+          image: i.image ?? null,
+          variant: i.variant ?? null,
+        })),
+        total,
+        status: 'en-attente',
+      })
+        .select('order_code')
+        .single()
 
-    setLoading(false)
-    if (err) { setError(err.message); return }
-    const orderCode = inserted?.order_code
-    if (orderCode) {
+      if (err) {
+        setError('La commande n’a pas pu être envoyée. Vérifiez votre connexion puis réessayez.')
+        console.error('Échec de création de commande', err)
+        return
+      }
+      const orderCode = inserted?.order_code
+      if (!orderCode) {
+        setError('La commande a été enregistrée, mais son numéro de suivi est indisponible. Contactez le restaurant avant de réessayer.')
+        return
+      }
       addStoredOrder(orderCode)
       window.location.href = `/order/${orderCode}`
-      return
+    } catch (err) {
+      console.error('Échec de création de commande', err)
+      setError('Une erreur de connexion a interrompu l’envoi. Vérifiez vos commandes avant de réessayer.')
+    } finally {
+      setLoading(false)
     }
-    setStep('success')
-    clear()
   }
 
   return (
@@ -266,7 +281,7 @@ export default function CartModal({
               </button>
               <button
                 onClick={submitOrder}
-                disabled={loading}
+                disabled={loading || items.length === 0}
                 className="flex-1 bg-amber-600 text-white py-3 rounded-full font-semibold hover:bg-amber-700 disabled:opacity-50"
               >
                 {loading ? 'Envoi...' : 'Confirmer la commande'}

@@ -100,7 +100,7 @@ export default function TableOrderClient() {
       </header>
 
       <main className="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
-        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
           {dishes.map((dish) => (
             <DishCard key={dish.id} dish={dish} onSelect={setSelected} />
           ))}
