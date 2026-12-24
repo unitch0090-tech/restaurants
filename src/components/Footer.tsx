@@ -62,6 +62,8 @@ export default function Footer() {
           <ul className="space-y-1 text-sm">
             <li><Link href="/menu" className="hover:text-amber-400">Menu</Link></li>
             <li><Link href="/mes-commandes" className="hover:text-amber-400">Mes commandes</Link></li>
+            <li><Link href="/politique-confidentialite" className="hover:text-amber-400">Confidentialité</Link></li>
+            <li><Link href="/cookies" className="hover:text-amber-400">Cookies</Link></li>
           </ul>
         </div>
         <div>
