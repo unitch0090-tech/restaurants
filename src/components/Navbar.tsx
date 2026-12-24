@@ -31,7 +31,7 @@ export default function Navbar() {
   }, [])
 
   return (
-    <nav className="fixed top-0 inset-x-0 z-50 bg-white/90 backdrop-blur-md border-b">
+    <nav className="fixed top-0 inset-x-0 z-50 bg-white/90 text-stone-900 backdrop-blur-md border-b">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 font-bold text-amber-700 text-xl">
           {s.logo_url ? (
