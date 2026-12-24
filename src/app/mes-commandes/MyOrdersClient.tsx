@@ -48,7 +48,10 @@ export default function MyOrdersClient() {
         stored.map((saved) =>
           fetch(`/api/order/${encodeURIComponent(saved.code)}`, { cache: 'no-store' })
             .then((response) => response.json())
-            .then((json) => json.order as Order | null)
+            .then((json): Order | null => {
+              const order = json?.order
+              return order && typeof order.order_code === 'string' ? order as Order : null
+            })
             .catch(() => null)
         )
       )
@@ -115,6 +118,17 @@ export default function MyOrdersClient() {
           </button>
         </div>
 
+        {orders.length === 0 ? (
+          <div className="rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm">
+            <h2 className="font-semibold text-gray-900">Aucune commande disponible</h2>
+            <p className="mt-2 text-sm text-gray-500">
+              Les anciens liens de suivi ne sont peut-être plus valides. Vous pouvez vider cette liste et passer une nouvelle commande.
+            </p>
+            <Link href="/menu" className="mt-4 inline-flex rounded-full bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white">
+              Voir le menu
+            </Link>
+          </div>
+        ) : (
         <div className="space-y-3">
           {orders.map((o) => (
             <div key={o.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
@@ -131,7 +145,7 @@ export default function MyOrdersClient() {
               </div>
 
               <ul className="space-y-2 text-xs text-gray-600 mb-2">
-                {o.items.map((it, idx) => { console.log('[item]', it.name, 'image=', it.image); return (
+                {o.items.map((it, idx) => (
                   <li key={idx} className="flex items-center gap-2">
                     {it.image ? (
                       <img
@@ -153,7 +167,7 @@ export default function MyOrdersClient() {
                       </p>
                     </div>
                   </li>
-                )})}
+                ))}
               </ul>
 
               <div className="flex justify-between items-center border-t pt-2">
@@ -181,6 +195,7 @@ export default function MyOrdersClient() {
             </div>
           ))}
         </div>
+        )}
 
         <div className="mt-6 text-center">
           <Link href="/" className="text-xs text-stone-400 hover:text-stone-600">← Retour à l&apos;accueil</Link>
