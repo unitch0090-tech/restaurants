@@ -44,7 +44,7 @@ export default function Navbar() {
         <div className="hidden md:flex gap-6 text-sm font-medium">
           <Link href="/menu" className="hover:text-amber-700">Menu</Link>
         </div>
-        <div className="flex items-center gap-3"><TrackOrderButton variant="menu" /><Link href="/menu" className="bg-amber-600 text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-amber-700">Commander</Link></div>
+        <div className="flex items-center gap-3"><Link href="/menu" className="bg-amber-600 text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-amber-700">Commander</Link></div>
       </div>
     </nav>
   )
