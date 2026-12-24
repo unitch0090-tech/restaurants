@@ -87,8 +87,8 @@ export default function CartModal({
         .single()
 
       if (err) {
-        setError('La commande n’a pas pu être envoyée. Vérifiez votre connexion puis réessayez.')
         console.error('Échec de création de commande', err)
+        setError(`Le serveur a renvoyé une erreur (${err.code || 'commande'}). La commande peut avoir été enregistrée : consultez « Mes commandes » avant de réessayer.`)
         return
       }
       const orderCode = inserted?.order_code
@@ -100,7 +100,7 @@ export default function CartModal({
       window.location.href = `/order/${orderCode}`
     } catch (err) {
       console.error('Échec de création de commande', err)
-      setError('Une erreur de connexion a interrompu l’envoi. Vérifiez vos commandes avant de réessayer.')
+      setError('La réponse du serveur a été interrompue. La commande peut avoir été enregistrée : consultez « Mes commandes » avant de réessayer.')
     } finally {
       setLoading(false)
     }
