@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { getStoredOrders, removeStoredOrder, clearStoredOrders } from '@/lib/utils/orderStorage'
+import { clearStoredReservations, getStoredReservations, removeStoredReservation } from '@/lib/utils/reservationStorage'
 import { formatPrice } from '@/lib/utils/formatPrice'
 
 type Order = {
@@ -16,6 +17,17 @@ type Order = {
   created_at: string
   customer_name: string | null
   table_name: string | null
+}
+
+type Reservation = {
+  id: number
+  reservation_date: string
+  reservation_time: string
+  guests: number
+  table_name: string | null
+  status: string
+  note: string | null
+  created_at: string
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -34,11 +46,30 @@ const STATUS_COLORS: Record<string, string> = {
   'annulee': 'bg-red-100 text-red-700',
 }
 
+const RESERVATION_STATUS_LABELS: Record<string, string> = {
+  'en-attente': 'En attente',
+  confirmee: 'Confirmée',
+  annulee: 'Annulée',
+}
+
+const RESERVATION_STATUS_COLORS: Record<string, string> = {
+  'en-attente': 'bg-yellow-100 text-yellow-700',
+  confirmee: 'bg-green-100 text-green-700',
+  annulee: 'bg-red-100 text-red-700',
+}
+
+type ConfirmAction =
+  | { kind: 'order'; orderCode: string; label: string }
+  | { kind: 'reservation'; reservationId: number }
+  | { kind: 'all' }
+
 export default function MyOrdersClient() {
   const router = useRouter()
   const [orders, setOrders] = useState<Order[]>([])
+  const [reservations, setReservations] = useState<Reservation[]>([])
   const [loading, setLoading] = useState(true)
   const [codes, setCodes] = useState<string[]>([])
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null)
 
   useEffect(() => {
     let active = true
@@ -58,6 +89,18 @@ export default function MyOrdersClient() {
       if (!active) return
       setCodes(stored.map((saved) => saved.code))
       setOrders(results.filter((order): order is Order => order !== null))
+
+      const storedReservations = getStoredReservations()
+      if (storedReservations.length > 0) {
+        const reservationResponse = await fetch(
+          `/api/reservations?ids=${storedReservations.map((reservation) => reservation.id).join(',')}`,
+          { cache: 'no-store' }
+        )
+        const reservationJson = await reservationResponse.json()
+        if (active) setReservations(Array.isArray(reservationJson.reservations) ? reservationJson.reservations : [])
+      } else {
+        setReservations([])
+      }
       setLoading(false)
     }
 
@@ -69,34 +112,61 @@ export default function MyOrdersClient() {
     }
   }, [])
 
-  function handleRemove(trackingToken: string) {
-    removeStoredOrder(trackingToken)
-    setOrders((prev) => prev.filter((order) => order.tracking_token !== trackingToken))
-    setCodes((prev) => prev.filter((code) => code !== trackingToken))
+  function handleRemoveOrder(orderCode: string) {
+    removeStoredOrder(orderCode)
+    setOrders((prev) => prev.filter((order) => order.order_code !== orderCode))
+    setCodes((prev) => prev.filter((code) => code !== orderCode))
+  }
+
+  function handleRemoveReservation(reservationId: number) {
+    removeStoredReservation(reservationId)
+    setReservations((prev) => prev.filter((reservation) => reservation.id !== reservationId))
   }
 
   function handleClear() {
     clearStoredOrders()
+    clearStoredReservations()
     setOrders([])
+    setReservations([])
     setCodes([])
   }
+
+  function confirmRemoval() {
+    if (!confirmAction) return
+    if (confirmAction.kind === 'order') handleRemoveOrder(confirmAction.orderCode)
+    if (confirmAction.kind === 'reservation') handleRemoveReservation(confirmAction.reservationId)
+    if (confirmAction.kind === 'all') handleClear()
+    setConfirmAction(null)
+  }
+
+  const confirmationDescription =
+    confirmAction?.kind === 'order'
+      ? `Retirer la commande #${confirmAction.label} de cette liste ?`
+      : confirmAction?.kind === 'reservation'
+        ? `Retirer la réservation #${confirmAction.reservationId} de cette liste ?`
+        : 'Effacer toutes les commandes et réservations affichées sur cet appareil ?'
 
   if (loading) {
     return <p className="p-8 text-center text-stone-500">Chargement...</p>
   }
 
-  if (codes.length === 0) {
+  if (codes.length === 0 && reservations.length === 0) {
     return (
       <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6">
         <div className="bg-white rounded-2xl shadow p-6 text-center max-w-sm">
           <div className="text-4xl mb-2">🧾</div>
-          <h1 className="text-lg font-bold text-gray-900 mb-1">Aucune commande</h1>
+          <h1 className="text-lg font-bold text-gray-900 mb-1">Aucune commande ou réservation</h1>
           <p className="text-sm text-gray-500 mb-4">
-            Vous n&apos;avez pas encore passé de commande depuis ce téléphone.
+            Vous n&apos;avez pas encore passé de commande ou effectué de réservation depuis ce téléphone.
           </p>
-          <Link href="/menu" className="bg-amber-600 text-white px-6 py-2.5 rounded-full font-semibold text-sm">
-            Voir le menu
-          </Link>
+          <div className="flex justify-center gap-2">
+            <Link href="/menu" className="bg-amber-600 text-white px-5 py-2.5 rounded-full font-semibold text-sm">
+              Voir le menu
+            </Link>
+            <Link href="/reservation" className="border border-amber-600 text-amber-700 px-5 py-2.5 rounded-full font-semibold text-sm">
+              Réserver
+            </Link>
+          </div>
         </div>
       </div>
     )
@@ -111,12 +181,48 @@ export default function MyOrdersClient() {
           </button>
           <h1 className="text-xl font-bold text-gray-900">Mes commandes</h1>
           <button
-            onClick={handleClear}
+            onClick={() => setConfirmAction({ kind: 'all' })}
             className="text-xs text-red-600 hover:text-red-700 font-semibold"
           >
             Tout effacer
           </button>
         </div>
+
+        {reservations.length > 0 && (
+          <section className="mb-6">
+            <h2 className="mb-3 text-lg font-bold text-gray-900">Mes réservations</h2>
+            <div className="space-y-3">
+              {reservations.map((reservation) => (
+                <div key={reservation.id} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-gray-900">Réservation #{reservation.id}</p>
+                      <p className="text-xs text-gray-500">
+                        {new Date(`${reservation.reservation_date}T${reservation.reservation_time}`).toLocaleString('fr-FR')}
+                      </p>
+                    </div>
+                    <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${RESERVATION_STATUS_COLORS[reservation.status] ?? 'bg-gray-100 text-gray-700'}`}>
+                      {RESERVATION_STATUS_LABELS[reservation.status] ?? reservation.status}
+                    </span>
+                  </div>
+                  <div className="mt-3 border-t pt-3 text-xs text-stone-600">
+                    {reservation.guests} personne{reservation.guests > 1 ? 's' : ''}
+                    {reservation.table_name ? ` · Table ${reservation.table_name}` : ''}
+                  </div>
+                  {reservation.note && (
+                    <p className="mt-2 text-xs text-stone-500">Note : {reservation.note}</p>
+                  )}
+                  <button
+                    onClick={() => setConfirmAction({ kind: 'reservation', reservationId: reservation.id })}
+                    className="mt-3 w-full rounded-lg border border-gray-300 py-2 text-xs font-semibold text-gray-700 hover:bg-stone-50"
+                  >
+                    Retirer
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {orders.length === 0 ? (
           <div className="rounded-2xl border border-gray-100 bg-white p-5 text-center shadow-sm">
@@ -186,7 +292,7 @@ export default function MyOrdersClient() {
                   Suivre
                 </Link>
                 <button
-                  onClick={() => handleRemove(o.tracking_token)}
+                  onClick={() => setConfirmAction({ kind: 'order', orderCode: o.order_code, label: o.order_code })}
                   className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg text-xs font-semibold hover:bg-stone-50"
                 >
                   Retirer
@@ -201,6 +307,45 @@ export default function MyOrdersClient() {
           <Link href="/" className="text-xs text-stone-400 hover:text-stone-600">← Retour à l&apos;accueil</Link>
         </div>
       </div>
+
+      {confirmAction && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setConfirmAction(null)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmation-title"
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
+          >
+            <h2 id="confirmation-title" className="text-lg font-bold text-gray-900">Confirmer la suppression</h2>
+            <p className="mt-2 text-sm text-gray-600">{confirmationDescription}</p>
+            <p className="mt-2 text-xs text-gray-500">
+              Cette action retire uniquement l’élément de la liste sur cet appareil. Elle n’annule pas la commande ou la réservation réelle.
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className="flex-1 rounded-lg border border-gray-300 py-2.5 text-sm font-semibold text-gray-700 hover:bg-stone-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={confirmRemoval}
+                className="flex-1 rounded-lg bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

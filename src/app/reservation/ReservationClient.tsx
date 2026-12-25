@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { addStoredReservation } from '@/lib/utils/reservationStorage'
 
 type Table = {
   id: number
@@ -52,26 +53,30 @@ export default function ReservationClient() {
     setLoading(true)
     const selectedTable = tables.find((t) => t.id === Number(form.table_id))
 
-    const { error } = await supabase.from('reservations').insert({
-      customer_name: form.customer_name.trim(),
-      customer_phone: form.customer_phone.trim(),
-      customer_email: form.customer_email.trim() || null,
-      reservation_date: form.reservation_date,
-      reservation_time: form.reservation_time,
-      guests: Number(form.guests),
-      table_id: selectedTable?.id ?? null,
-      table_name: selectedTable?.name ?? null,
-      note: form.note.trim() || null,
-      status: 'en-attente',
+    const response = await fetch('/api/reservations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: form.customer_name,
+        customerPhone: form.customer_phone,
+        customerEmail: form.customer_email,
+        reservationDate: form.reservation_date,
+        reservationTime: form.reservation_time,
+        guests: Number(form.guests),
+        tableId: selectedTable?.id ?? null,
+        tableName: selectedTable?.name ?? null,
+        note: form.note,
+      }),
     })
+    const json = await response.json()
 
-    if (error) {
-      console.error(error)
-      setError(error.message)
+    if (!response.ok) {
+      setError(json.error ?? 'Impossible d’enregistrer la réservation.')
       setLoading(false)
       return
     }
 
+    if (json.reservation?.id) addStoredReservation(Number(json.reservation.id))
     setSuccess('Votre demande de réservation a bien été envoyée. Nous vous confirmerons rapidement.')
     setForm({
       customer_name: '',
