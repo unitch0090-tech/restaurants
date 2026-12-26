@@ -74,14 +74,14 @@ export function usePushNotifications() {
           const order = payload.payload.record
           new Notification('🆕 Nouvelle commande', {
             body: `Commande #${order.id} — ${order.service_mode} — ${order.total} F CFA`,
-            icon: '/favicon.svg',
+            icon: '/app-icon.png?size=192&v=20261226',
           })
         })
         .on('broadcast', { event: 'reservation_created' }, (payload) => {
           const res = payload.payload.record
           new Notification('📅 Nouvelle réservation', {
             body: `${res.customer_name} — ${res.reservation_date} à ${res.reservation_time}`,
-            icon: '/favicon.svg',
+            icon: '/app-icon.png?size=192&v=20261226',
           })
         })
         .subscribe((status) => {
