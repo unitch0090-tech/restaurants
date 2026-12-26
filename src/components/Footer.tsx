@@ -1,6 +1,6 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { usePublicSettings } from '@/context/PublicSettingsContext'
 
 type Settings = {
   contact_email: string
@@ -24,32 +24,18 @@ const DEFAULTS: Settings = {
   restaurant_name: 'Le Gourmet',
 }
 
-const CURRENT_YEAR = new Date().getFullYear()
-
 export default function Footer() {
-  const [s, setS] = useState<Settings>(DEFAULTS)
-  const [year] = useState(CURRENT_YEAR)
-
-  useEffect(() => {
-    fetch('/api/settings')
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.settings) {
-          setS({
-            contact_email: json.settings.contact_email ?? DEFAULTS.contact_email,
-            contact_phone: json.settings.contact_phone ?? DEFAULTS.contact_phone,
-            contact_address: json.settings.contact_address ?? DEFAULTS.contact_address,
-            footer_text: json.settings.footer_text ?? DEFAULTS.footer_text,
-            facebook_url: json.settings.facebook_url ?? null,
-            logo_url: json.settings.logo_url ?? null,
-            restaurant_name: json.settings.restaurant_name ?? 'Le Gourmet',
-            instagram_url: json.settings.instagram_url ?? null,
-          })
-        }
-      })
-      .catch(() => {})
-  }, [])
-
+  const settings = usePublicSettings()
+  const s: Settings = {
+    contact_email: (settings.contact_email as string) ?? DEFAULTS.contact_email,
+    contact_phone: (settings.contact_phone as string) ?? DEFAULTS.contact_phone,
+    contact_address: (settings.contact_address as string) ?? DEFAULTS.contact_address,
+    footer_text: (settings.footer_text as string) ?? DEFAULTS.footer_text,
+    facebook_url: (settings.facebook_url as string | null) ?? null,
+    instagram_url: (settings.instagram_url as string | null) ?? null,
+    logo_url: (settings.logo_url as string | null) ?? null,
+    restaurant_name: (settings.restaurant_name as string) ?? DEFAULTS.restaurant_name,
+  }
   return (
     <footer className="bg-stone-900 text-stone-300 py-10">
       <div className="max-w-6xl mx-auto px-4 grid md:grid-cols-3 gap-8">
@@ -85,7 +71,7 @@ export default function Footer() {
         </div>
       </div>
       <p className="text-center text-xs text-stone-500 mt-8">
-        © {year ?? 2025} Le Gourmet
+        © Le Gourmet
       </p>
     </footer>
   )

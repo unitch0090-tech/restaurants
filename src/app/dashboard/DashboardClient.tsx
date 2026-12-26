@@ -1,5 +1,5 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
 import { createClient } from '@/lib/supabase/client'
@@ -69,43 +69,62 @@ function getPeriodRange(period: Period): { start: Date | null; end: Date | null 
   }
 }
 
-export default function DashboardClient() {
-  const supabase = createClient()
+export default function DashboardClient({
+  initialOrders,
+  initialReservations,
+  initialDishes,
+}: {
+  initialOrders: Order[]
+  initialReservations: Reservation[]
+  initialDishes: Dish[]
+}) {
+  const supabase = useMemo(() => createClient(), [])
   const { profile } = useAuth()
-  const [orders, setOrders] = useState<Order[]>([])
-  const [dishes, setDishes] = useState<Dish[]>([])
-  const [reservations, setReservations] = useState<Reservation[]>([])
-  const [loading, setLoading] = useState(true)
+  const [orders, setOrders] = useState<Order[]>(initialOrders)
+  const [dishes, setDishes] = useState<Dish[]>(initialDishes)
+  const [reservations, setReservations] = useState<Reservation[]>(initialReservations)
+  const [loading, setLoading] = useState(false)
   const [period, setPeriod] = useState<Period>('today')
   const [dishSearch, setDishSearch] = useState('')
 
   useEffect(() => {
-    fetchOrders()
-    fetchDishes()
-    fetchReservations()
-  }, [])
+    if (period === 'today') {
+      setOrders(initialOrders)
+      setReservations(initialReservations)
+      setLoading(false)
+      return
+    }
 
-  async function fetchOrders() {
-    const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
-    if (error) console.error(error)
-    else setOrders(data ?? [])
-    setLoading(false)
-  }
+    let cancelled = false
+    async function fetchPeriodData() {
+      setLoading(true)
+      const { start, end } = getPeriodRange(period)
+      let ordersQuery = supabase
+        .from('orders')
+        .select('id,customer_email,service_mode,note,total,status,created_at,items')
+        .order('created_at', { ascending: false })
+      let reservationsQuery = supabase
+        .from('reservations')
+        .select('id,customer_name,customer_phone,customer_email,reservation_date,reservation_time,guests,table_name,status,note,created_at')
+        .order('reservation_date', { ascending: true })
 
-  async function fetchDishes() {
-    const { data, error } = await supabase.from('dishes').select('*').order('id', { ascending: true })
-    if (error) console.error(error)
-    else setDishes(data ?? [])
-  }
+      if (start) ordersQuery = ordersQuery.gte('created_at', start.toISOString())
+      if (end) ordersQuery = ordersQuery.lte('created_at', end.toISOString())
+      if (start) reservationsQuery = reservationsQuery.gte('reservation_date', `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`)
+      if (end) reservationsQuery = reservationsQuery.lte('reservation_date', `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`)
 
-  async function fetchReservations() {
-    const { data, error } = await supabase
-      .from('reservations')
-      .select('*')
-      .order('reservation_date', { ascending: true })
-    if (error) console.error(error)
-    else setReservations(data ?? [])
-  }
+      const [ordersResult, reservationsResult] = await Promise.all([ordersQuery, reservationsQuery])
+      if (cancelled) return
+      if (ordersResult.error) console.error(ordersResult.error)
+      else setOrders((ordersResult.data ?? []) as Order[])
+      if (reservationsResult.error) console.error(reservationsResult.error)
+      else setReservations((reservationsResult.data ?? []) as Reservation[])
+      setLoading(false)
+    }
+
+    fetchPeriodData()
+    return () => { cancelled = true }
+  }, [period, initialOrders, initialReservations, supabase])
 
   const { start, end } = getPeriodRange(period)
   const activeOrders = orders.filter((o) => o.status !== 'annulee')

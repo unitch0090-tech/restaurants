@@ -1,5 +1,5 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
+import { usePublicSettings } from '@/context/PublicSettingsContext'
 
 type Settings = {
   about_title: string
@@ -14,22 +14,12 @@ const DEFAULTS: Settings = {
 }
 
 export default function About() {
-  const [s, setS] = useState<Settings>(DEFAULTS)
-
-  useEffect(() => {
-    fetch('/api/settings')
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.settings) {
-          setS({
-            about_title: json.settings.about_title ?? DEFAULTS.about_title,
-            about_text: json.settings.about_text ?? DEFAULTS.about_text,
-            about_image_url: json.settings.about_image_url ?? null,
-          })
-        }
-      })
-      .catch(() => {})
-  }, [])
+  const settings = usePublicSettings()
+  const s: Settings = {
+    about_title: (settings.about_title as string) ?? DEFAULTS.about_title,
+    about_text: (settings.about_text as string) ?? DEFAULTS.about_text,
+    about_image_url: (settings.about_image_url as string | null) ?? null,
+  }
 
   return (
     <section id="about" className="py-20 bg-white">

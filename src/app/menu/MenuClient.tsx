@@ -1,58 +1,23 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import DishCard, { type Dish } from '@/components/DishCard'
 import DishModal from '@/components/DishModal'
 import CartModal from '@/components/CartModal'
 import { useCart } from '@/context/CartContext'
 import TrackOrderButton from '@/components/TrackOrderButton'
 
-export default function MenuClient() {
+export default function MenuClient({ initialDishes }: { initialDishes: Dish[] }) {
   const router = useRouter()
-  const supabase = createClient()
-  const [dishes, setDishes] = useState<Dish[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [dishes] = useState<Dish[]>(initialDishes)
+  const loading = false
+  const error = ''
   const [cartOpen, setCartOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Tous')
   const [selected, setSelected] = useState<Dish | null>(null)
   const { count } = useCart()
-
-  useEffect(() => {
-    fetchDishes()
-  }, [])
-
-  async function fetchDishes() {
-    setLoading(true)
-    setError('')
-
-    const { data, error } = await supabase
-      .from('dishes')
-      .select('*')
-      .eq('is_active', true)
-      .order('id', { ascending: true })
-
-    if (error) {
-      console.error(error)
-      setError(error.message)
-    } else {
-      const normalized: Dish[] = (data ?? []).map((d) => ({
-        id: d.id,
-        name: d.name ?? 'Sans nom',
-        description: d.description ?? '',
-        price: Number(d.price ?? 0),
-        images: Array.isArray(d.images) ? d.images.filter(Boolean) : [],
-        category: d.category ?? 'Autres',
-        variants: Array.isArray(d.variants) ? d.variants : null,
-      }))
-      setDishes(normalized)
-    }
-
-    setLoading(false)
-  }
 
   const categories = ['Tous', ...Array.from(new Set(dishes.map((d) => d.category)))]
 

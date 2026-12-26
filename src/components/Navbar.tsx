@@ -1,7 +1,7 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import TrackOrderButton from './TrackOrderButton'
+import { usePublicSettings } from '@/context/PublicSettingsContext'
 
 type Settings = {
   restaurant_name: string
@@ -14,21 +14,11 @@ const DEFAULTS: Settings = {
 }
 
 export default function Navbar() {
-  const [s, setS] = useState<Settings>(DEFAULTS)
-
-  useEffect(() => {
-    fetch('/api/settings', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.settings) {
-          setS({
-            restaurant_name: json.settings.restaurant_name ?? DEFAULTS.restaurant_name,
-            logo_url: json.settings.logo_url ?? null,
-          })
-        }
-      })
-      .catch(() => {})
-  }, [])
+  const settings = usePublicSettings()
+  const s: Settings = {
+    restaurant_name: (settings.restaurant_name as string) ?? DEFAULTS.restaurant_name,
+    logo_url: (settings.logo_url as string | null) ?? null,
+  }
 
   return (
     <nav className="fixed top-0 inset-x-0 z-50 bg-white/90 text-stone-900 backdrop-blur-md border-b">

@@ -1,37 +1,8 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
 import DishCard, { type Dish } from './DishCard'
 
-export default function Menu() {
-  const [dishes, setDishes] = useState<Dish[]>([])
-  const supabase = createClient()
-
-  useEffect(() => {
-    supabase
-      .from('dishes')
-      .select('*')
-      .eq('is_active', true)
-      .order('id', { ascending: true })
-      .limit(6)
-      .then(({ data }) => {
-        if (data) {
-          setDishes(
-            data.map((d) => ({
-              id: d.id,
-              name: d.name ?? 'Sans nom',
-              description: d.description ?? '',
-              price: Number(d.price ?? 0),
-              images: Array.isArray(d.images) ? d.images.filter(Boolean) : [],
-              category: d.category ?? 'Autres',
-              variants: Array.isArray(d.variants) ? d.variants : null,
-            }))
-          )
-        }
-      })
-  }, [supabase])
-
+export default function Menu({ dishes }: { dishes: Dish[] }) {
   return (
     <section className="py-20 bg-stone-50">
       <div className="max-w-6xl mx-auto px-4">

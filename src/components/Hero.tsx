@@ -1,7 +1,7 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import TrackOrderButton from './TrackOrderButton'
+import { usePublicSettings } from '@/context/PublicSettingsContext'
 
 type Settings = {
   hero_title: string
@@ -16,22 +16,12 @@ const DEFAULTS: Settings = {
 }
 
 export default function Hero() {
-  const [s, setS] = useState<Settings>(DEFAULTS)
-
-  useEffect(() => {
-    fetch('/api/settings', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.settings) {
-          setS({
-            hero_title: json.settings.hero_title ?? DEFAULTS.hero_title,
-            hero_subtitle: json.settings.hero_subtitle ?? DEFAULTS.hero_subtitle,
-            hero_image_url: json.settings.hero_image_url ?? null,
-          })
-        }
-      })
-      .catch(() => {})
-  }, [])
+  const settings = usePublicSettings()
+  const s: Settings = {
+    hero_title: (settings.hero_title as string) ?? DEFAULTS.hero_title,
+    hero_subtitle: (settings.hero_subtitle as string) ?? DEFAULTS.hero_subtitle,
+    hero_image_url: (settings.hero_image_url as string | null) ?? null,
+  }
 
   return (
     <section className="relative h-[90vh] flex items-center justify-center overflow-hidden pt-16">

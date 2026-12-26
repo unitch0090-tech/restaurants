@@ -1,5 +1,5 @@
 ﻿'use client'
-import { useEffect, useState } from 'react'
+import { usePublicSettings } from '@/context/PublicSettingsContext'
 
 const DEFAULTS: string[] = [
   'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=600',
@@ -9,18 +9,12 @@ const DEFAULTS: string[] = [
 ]
 
 export default function Gallery() {
-  const [images, setImages] = useState<string[]>(DEFAULTS)
-
-  useEffect(() => {
-    fetch('/api/settings', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.settings && Array.isArray(json.settings.gallery_images) && json.settings.gallery_images.length > 0) {
-          setImages(json.settings.gallery_images)
-        }
-      })
-      .catch(() => {})
-  }, [])
+  const settings = usePublicSettings()
+  const configuredImages = settings.gallery_images
+  const images =
+    Array.isArray(configuredImages) && configuredImages.length > 0
+      ? (configuredImages as string[])
+      : DEFAULTS
 
   return (
     <section className="py-20 bg-stone-50">
